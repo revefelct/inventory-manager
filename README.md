@@ -1,5 +1,9 @@
 # Inventory Manager
 
+[![tests](https://github.com/revefelct/inventory-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/revefelct/inventory-manager/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE) ![node](https://img.shields.io/badge/node-22%2B-black.svg)
+
+A brand-agnostic inventory, barcode-label and scan-to-sell register system for small stores. Free to download, run and rebrand. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and why it is built this way.
+
 Inventory, barcode labels, a scan-to-sell register, and a usage statement for each billing period (1st-14th and 15th-end of month) for billing per item sold.
 
 ## What it does
@@ -16,7 +20,7 @@ Inventory, barcode labels, a scan-to-sell register, and a usage statement for ea
 npm install
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' npm start
 # open http://localhost:3000
-npm test        # 22 API checks
+npm test        # 55 API checks and 10 payment checks
 ```
 Needs Node 22.5 or newer. If you skip ADMIN_PASSWORD on first start, a temporary password is printed in the server log.
 

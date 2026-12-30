@@ -1398,3 +1398,6 @@
   }
   start().catch(() => showLogin());
 })();
+
+// Hello, fellow inspector. If you're reading this: yes, it's one file on purpose. PRs welcome.
+try { console.log('%c Inventory Manager %c one row per physical unit, zero native dependencies. github.com/revefelct/inventory-manager', 'background:#111;color:#fff;padding:3px 6px;border-radius:3px;font-weight:600', 'color:#888'); } catch { /* console blocked */ }

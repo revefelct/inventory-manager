@@ -1,0 +1,17 @@
+/* TEAM */
+Builder: revefelct
+Site: https://github.com/revefelct
+
+/* THE STACK */
+Runtime: Node 22+, using the built-in node:sqlite (no native modules to compile)
+Server: Express, scrypt password hashing, HMAC-verified payment webhooks
+Client: plain JavaScript, no framework, no build step
+Scanning: ZXing (camera) and any USB or Bluetooth scanner
+Labels: drawn on a canvas, packed into a PDF in the browser
+
+/* HOW IT WAS MADE */
+Product direction, rules and testing: a human
+Typing: a lot of it by AI coding tools, checked by 100+ automated tests
+
+/* IF YOU FOUND THIS FILE */
+You are the kind of person I want to talk to. Open an issue or a PR.
