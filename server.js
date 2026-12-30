@@ -13,9 +13,9 @@ const APP_VERSION = '2.5';
 const env = process.env;
 const cfg = {
   port: Number(env.PORT) || 3000,
-  dbPath: env.DB_PATH || path.join(__dirname, 'data', 'kickz.db'),
-  businessName: env.BUSINESS_NAME || "Nico's Kickz",
-  skuPrefix: (env.SKU_PREFIX || 'NK').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'NK',
+  dbPath: require('./dbpath')(env.DB_PATH),
+  businessName: env.BUSINESS_NAME || 'My Store',
+  skuPrefix: (env.SKU_PREFIX || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'INV',
   // billing: charge per item marked sold (adding stock is free; an item counts once, the first time it is sold)
   ratePerLog: Number(env.RATE_PER_LOG ?? 1),
   monthlyCap: Number(env.MONTHLY_CAP ?? 0),         // 0 = no cap
@@ -759,9 +759,9 @@ app.get('/api/export.csv', auth, ownerOnly, (req, res) => {
   sendCsv(res, `inventory-${new Date().toISOString().slice(0, 10)}.csv`, [csvLine(head), ...rows]);
 });
 app.get('/api/backup', auth, ownerOnly, (req, res) => {
-  const tmp = path.join(os.tmpdir(), `kickz-backup-${crypto.randomUUID()}.db`);
+  const tmp = path.join(os.tmpdir(), `inventory-backup-${crypto.randomUUID()}.db`);
   try { db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); } catch (e) { console.error(e); return res.status(500).json({ error: 'Backup failed.' }); }
-  res.download(tmp, `kickz-backup-${new Date().toISOString().slice(0, 10)}.db`, () => fs.rm(tmp, { force: true }, () => {}));
+  res.download(tmp, `inventory-backup-${new Date().toISOString().slice(0, 10)}.db`, () => fs.rm(tmp, { force: true }, () => {}));
 });
 
 app.get('/healthz', (req, res) => res.type('text').send(`ok v${APP_VERSION}`));

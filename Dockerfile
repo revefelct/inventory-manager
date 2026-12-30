@@ -1,9 +1,9 @@
 FROM node:22-slim
-ENV NODE_ENV=production TZ=America/Los_Angeles DB_PATH=/data/kickz.db PORT=3000
+ENV NODE_ENV=production TZ=America/Los_Angeles DB_PATH=/data/inventory.db PORT=3000
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
-COPY server.js reset-password.js billing.js payments.js sizes.js ./
+COPY server.js reset-password.js billing.js payments.js sizes.js dbpath.js ./
 COPY public ./public
 VOLUME /data
 EXPOSE 3000

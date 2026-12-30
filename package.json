@@ -1,7 +1,7 @@
 {
-  "name": "kickz-inventory",
+  "name": "inventory-manager",
   "version": "2.5.0",
-  "description": "Inventory, barcode labels, scan-to-sell register and usage billing for a sneaker reseller.",
+  "description": "Inventory, barcode labels, scan-to-sell register and usage billing for small retail stores and resellers.",
   "main": "server.js",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",

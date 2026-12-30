@@ -2,16 +2,16 @@
    Items live in the page's shared database when available, otherwise in this browser. */
 (() => {
   'use strict';
-  const LS = 'nicos-kickz-demo-v3';
-  const CFG = { businessName: "Nico's Kickz", skuPrefix: 'NK', labelWidthIn: 2.25, labelHeightIn: 1.25, ratePerLog: 1, monthlyCap: 0, monthlyMinimum: 0 };
-  const USER = { id: 1, email: 'nico@example.com', name: 'Nico', role: 'owner' };
-  const team = [{ id: 1, name: 'Nico', email: 'nico@example.com', role: 'owner' }, { id: 2, name: 'Sam', email: 'sam@example.com', role: 'staff' }];
+  const LS = 'inventory-demo-v3';
+  const CFG = { businessName: 'Your Store', skuPrefix: 'INV', labelWidthIn: 2.25, labelHeightIn: 1.25, ratePerLog: 1, monthlyCap: 0, monthlyMinimum: 0 };
+  const USER = { id: 1, email: 'owner@example.com', name: 'Owner', role: 'owner' };
+  const team = [{ id: 1, name: 'Owner', email: 'owner@example.com', role: 'owner' }, { id: 2, name: 'Sam', email: 'sam@example.com', role: 'staff' }];
   const cache = new Map();
   let db = null, downloads = null, mode = 'local', nextTeamId = 3;
 
   const ago = d => new Date(Date.now() - d * 864e5).toISOString();
   function seeds() {
-    const mk = (n, name, size, cost, list, added, sold, category = 'Shoes') => ({ sku: 'NK-' + String(n).padStart(4, '0'), name, size, category, condition: 'New', conditionNote: '', cost, listPrice: list, status: sold ? 'sold' : 'in_stock', addedAt: ago(added), soldPrice: sold ? sold[0] : null, fees: 0, soldAt: sold ? ago(sold[2]) : null, example: true });
+    const mk = (n, name, size, cost, list, added, sold, category = 'Shoes') => ({ sku: 'INV-' + String(n).padStart(4, '0'), name, size, category, condition: 'New', conditionNote: '', cost, listPrice: list, status: sold ? 'sold' : 'in_stock', addedAt: ago(added), soldPrice: sold ? sold[0] : null, fees: 0, soldAt: sold ? ago(sold[2]) : null, example: true });
     return [
       mk(1, "Jordan 1 Retro High OG 'Chicago'", '10.5', 238, 320, 6, null),
       mk(2, 'Nike Dunk Low Panda', '9.5', 92, 135, 8, [128, 0, 0.1]),
@@ -76,8 +76,8 @@
       const cond = b.condition === 'Pre-owned' ? 'Pre-owned' : 'New', cat = String(b.category || '').trim().slice(0, 40);
       const have = [...cache.values()].filter(x => pkey(x) === pkey({ name, category: cat, condition: cond })).sort((a, b2) => a.sku.localeCompare(b2.sku))[0];
       const units = []; vs.forEach(v => { for (let i = 0; i < Math.floor(Number(v.qty ?? 1)); i++) units.push(String(v.size || '').trim().slice(0, 20)); });
-      const product = have ? (have.product || have.sku) : 'NK-' + String(n + 1).padStart(4, '0');
-      for (let i = 0; i < units.length; i++) out.push(await put({ product, sku: 'NK-' + String(n + 1 + i).padStart(4, '0'), name, size: units[i], category: String(b.category || '').trim().slice(0, 40), condition: b.condition === 'Pre-owned' ? 'Pre-owned' : 'New', conditionNote: String(b.conditionNote || '').trim().slice(0, 300), cost: r2(cost), listPrice: list === null ? null : r2(list), status: 'in_stock', addedAt: at }));
+      const product = have ? (have.product || have.sku) : 'INV-' + String(n + 1).padStart(4, '0');
+      for (let i = 0; i < units.length; i++) out.push(await put({ product, sku: 'INV-' + String(n + 1 + i).padStart(4, '0'), name, size: units[i], category: String(b.category || '').trim().slice(0, 40), condition: b.condition === 'Pre-owned' ? 'Pre-owned' : 'New', conditionNote: String(b.conditionNote || '').trim().slice(0, 300), cost: r2(cost), listPrice: list === null ? null : r2(list), status: 'in_stock', addedAt: at }));
       return { product, items: out };
     }
     const mm = url.match(/^\/api\/items\/([^/]+?)(?:\/(sell|unsell))?$/);
@@ -161,18 +161,18 @@
 .avery{display:grid;grid-template-columns:repeat(3,2.625in);column-gap:.125in;margin:0 .1875in}.avery .lbl.plabel{width:2.625in;height:1in;padding:.07in .1in;outline:1px dashed #ddd;outline-offset:-1px}
 @media print{.hint{display:none}.roll .lbl.plabel{margin:0}.sheet,.avery{margin:0}.avery .lbl.plabel{outline:0}}`;
   window.__demoPrint = ({ html, mode, page }) => {
-    if (!downloads) { window.__kickz.toast('Printing labels is available in the full app.'); return; }
+    if (!downloads) { window.__inventory.toast('Printing labels is available in the full app.'); return; }
     const hint = { roll: 'Print this file (Ctrl or Cmd + P). Choose your label printer and set scale to 100%.', avery: 'Print this file (Ctrl or Cmd + P) on a 30-per-page sticker sheet (Avery 5160 size). Set scale to 100% and margins to default.', sheet: 'Print this file (Ctrl or Cmd + P) on plain paper and cut along the dashed lines.' }[mode];
     const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Labels</title><style>${page}\n${PRINT_CSS}</style></head><body><p class="hint">${hint}</p><div class="${mode}">${html}</div></body></html>`;
-    downloads.save({ filename: `nicos-kickz-labels-${new Date().toISOString().slice(0, 10)}.html`, data: doc }).then(() => window.__kickz.toast('Label file ready to print.')).catch(e => { if (!e || e.code !== 'declined') window.__kickz.toast('Couldn’t save the label file.'); });
+    downloads.save({ filename: `inventory-labels-${new Date().toISOString().slice(0, 10)}.html`, data: doc }).then(() => window.__inventory.toast('Label file ready to print.')).catch(e => { if (!e || e.code !== 'declined') window.__inventory.toast('Couldn’t save the label file.'); });
   };
 
   window.__demoReady = () => {
     ['#logout', '#logout2', '#camBtn'].forEach(s => { const el = document.querySelector(s); if (el) el.hidden = true; });
-    document.querySelector('#whoName').textContent = 'Nico (demo)';
+    document.querySelector('#whoName').textContent = 'Owner (demo)';
     const box = document.querySelector('#demoNote');
     box.innerHTML = `<div class="demo-note"><span>Demo data. Changes save ${mode === 'cloud' ? 'to this page' : 'in this browser only'}. Printing downloads a label file.</span><span class="actions"><button class="btn sm" type="button" id="dmClear">Clear examples</button><button class="btn sm" type="button" id="dmReset">Reset demo data</button></span></div>`;
-    document.querySelector('#dmClear').onclick = async () => { try { await clearExamples(); await window.__kickz.reload(); window.__kickz.toast('Examples cleared.'); } catch (e) { window.__kickz.toast('Couldn’t change the data.'); } };
-    document.querySelector('#dmReset').onclick = async () => { try { await resetAll(); await window.__kickz.reload(); window.__kickz.toast('Demo data reset.'); } catch (e) { window.__kickz.toast('Couldn’t change the data.'); } };
+    document.querySelector('#dmClear').onclick = async () => { try { await clearExamples(); await window.__inventory.reload(); window.__inventory.toast('Examples cleared.'); } catch (e) { window.__inventory.toast('Couldn’t change the data.'); } };
+    document.querySelector('#dmReset').onclick = async () => { try { await resetAll(); await window.__inventory.reload(); window.__inventory.toast('Demo data reset.'); } catch (e) { window.__inventory.toast('Couldn’t change the data.'); } };
   };
 })();

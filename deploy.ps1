@@ -12,10 +12,10 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Run 'fly auth login' first, then run this
 function Ask($q, $d) { $a = Read-Host "$q [$d]"; if ([string]::IsNullOrWhiteSpace($a)) { $d } else { $a.Trim() } }
 
 Write-Host "== Client setup =="
-$app = Ask 'App name (letters, numbers, dashes; becomes the web address)' 'nicos-kickz'
-$business = Ask 'Business name shown in the app' "Nico's Kickz"
-$prefix = Ask 'Code prefix on labels (2-4 letters)' 'NK'
-$ownerEmail = Ask 'Owner login email' 'nico@example.com'
+$app = Ask 'App name (letters, numbers, dashes; becomes the web address)' 'my-inventory'
+$business = Ask 'Business name shown in the app' 'My Store'
+$prefix = Ask 'Code prefix on labels (2-4 letters)' 'INV'
+$ownerEmail = Ask 'Owner login email' 'owner@example.com'
 $rate = Ask 'Price per item sold ($)' '1'
 $importRate = Ask 'Price per already-sold item brought in by file import ($, 0 = free)' '0'
 $cap = Ask 'Cap per 2-week billing period ($, 0 = none)' '0'
@@ -44,7 +44,7 @@ primary_region = '$region'
 [env]
   PORT = '3000'
   TZ = '$tz'
-  DB_PATH = '/data/kickz.db'
+  DB_PATH = '/data/inventory.db'
 
 [[mounts]]
   source = 'data'

@@ -12,5 +12,5 @@ let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script src="/ve
 body = body.split('/brand/logo.png').join(dataUri('logo.png')).split('/brand/mark-96.png').join(dataUri('mark-96.png'));
 const font = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0];
 for (const [n, s] of [['qrcode', qr], ['app', app], ['glue', glue]]) if (/<\/script/i.test(s)) throw new Error(n + ' contains a closing script tag');
-fs.writeFileSync(out, `<title>Nico's Kickz Inventory</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${font}\n<style>\n${css}\n</style>\n${body}\n<script>\n${qr}\n</script>\n<script>\n${glue}\n</script>\n<script>\n${app}\n</script>\n`);
+fs.writeFileSync(out, `<title>Inventory Manager</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${font}\n<style>\n${css}\n</style>\n${body}\n<script>\n${qr}\n</script>\n<script>\n${glue}\n</script>\n<script>\n${app}\n</script>\n`);
 console.log('wrote', out, fs.statSync(out).size, 'bytes');

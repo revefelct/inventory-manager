@@ -1,6 +1,6 @@
 // End-to-end API test. Run with: npm test
-process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-test-${process.pid}.db`);
-process.env.ADMIN_EMAIL = 'nico@example.com';
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `inventory-test-${process.pid}.db`);
+process.env.ADMIN_EMAIL = 'owner@example.com';
 process.env.ADMIN_PASSWORD = 'correct-horse-battery';
 process.env.RATE_PER_LOG = '1';
 process.env.MONTHLY_CAP = '12';
@@ -27,8 +27,8 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
   await t('app files are never served from a stale cache', async () => {
     for (const f of ['/', '/app.js', '/styles.css']) { const r = await fetch(base + f); assert.match(r.headers.get('cache-control') || '', /no-cache/); }
   });
-  await t('rejects wrong password', async () => assert.equal((await call('POST', '/api/login', { email: 'nico@example.com', password: 'nope' })).status, 401));
-  await t('signs in owner', async () => { assert.equal((await call('POST', '/api/login', { email: 'nico@example.com', password: 'correct-horse-battery' })).status, 200); assert.ok(cookie); });
+  await t('rejects wrong password', async () => assert.equal((await call('POST', '/api/login', { email: 'owner@example.com', password: 'nope' })).status, 401));
+  await t('signs in owner', async () => { assert.equal((await call('POST', '/api/login', { email: 'owner@example.com', password: 'correct-horse-battery' })).status, 200); assert.ok(cookie); });
   await t('rejects non-JSON writes', async () => {
     const r = await fetch(base + '/api/items', { method: 'POST', headers: { 'Content-Type': 'text/plain', Cookie: cookie }, body: '{}' }); assert.equal(r.status, 415);
   });
@@ -70,7 +70,7 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
     assert.equal(Math.round((r.data.item.soldPrice - r.data.item.cost) * 100) / 100, 61.5); assert.equal(r.data.item.fees, undefined);
   });
   await t('refuses double sale', async () => { const r = await call('POST', `/api/items/${skus[0]}/sell`, { price: 1 }); assert.equal(r.status, 409); assert.equal(r.data.item.soldPrice, 300); });
-  await t('unknown code is 404', async () => assert.equal((await call('POST', '/api/items/NK-9999/sell', { price: 1 })).status, 404));
+  await t('unknown code is 404', async () => assert.equal((await call('POST', '/api/items/INV-9999/sell', { price: 1 })).status, 404));
   await t('undo sale puts pair back in stock', async () => {
     const r = await call('POST', `/api/items/${skus[0]}/unsell`, {}); assert.equal(r.data.item.status, 'in_stock'); assert.equal(r.data.item.soldPrice, null);
   });
@@ -197,18 +197,18 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
     const me = await call('GET', '/api/me'); assert.equal(me.data.config.tapFeePct, undefined);
   });
   await t('team: modify name/email (owner included); staff blocked', async () => {
-    await call('POST', '/api/login', { email: 'nico@example.com', password: 'correct-horse-battery' });
+    await call('POST', '/api/login', { email: 'owner@example.com', password: 'correct-horse-battery' });
     await call('POST', '/api/users', { name: 'Sam', email: 'sam@example.com', password: 'staffpass1' });
     const list = (await call('GET', '/api/users')).data.users; const sam = list.find(u => u.email === 'sam@example.com'), owner = list.find(u => u.role === 'owner');
     assert.equal((await call('PATCH', `/api/users/${sam.id}`, { email: 'nope' })).status, 400);
-    assert.equal((await call('PATCH', `/api/users/${sam.id}`, { email: 'nico@example.com' })).status, 409);
+    assert.equal((await call('PATCH', `/api/users/${sam.id}`, { email: 'owner@example.com' })).status, 409);
     assert.equal((await call('PATCH', `/api/users/${sam.id}`, { name: 'Samuel', email: 'Samuel@Example.com', password: 'ignored-field' })).status, 200);
     assert.equal((await call('POST', '/api/login', { email: 'samuel@example.com', password: 'staffpass1' }, '')).status, 200);
     const lr = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'samuel@example.com', password: 'staffpass1' }) });
     const sc = lr.headers.get('set-cookie').split(';')[0];
     assert.equal((await call('PATCH', `/api/users/${sam.id}`, { name: 'x' }, sc)).status, 403);
-    assert.equal((await call('PATCH', `/api/users/${owner.id}`, { name: 'Nico' })).status, 200);
-    assert.equal((await call('GET', '/api/users')).data.users.find(u => u.role === 'owner').name, 'Nico');
+    assert.equal((await call('PATCH', `/api/users/${owner.id}`, { name: 'Owner' })).status, 200);
+    assert.equal((await call('GET', '/api/users')).data.users.find(u => u.role === 'owner').name, 'Owner');
   });
   /* ----- baskets, billing periods, prepaid credits ----- */
   let bk;
@@ -365,13 +365,13 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
     const f = path.join(os.tmpdir(), `kz-mig-${process.pid}.db`); for (const x of [f, f + '-wal', f + '-shm']) fs.rmSync(x, { force: true });
     const script = `const {db}=require(${JSON.stringify(path.join(__dirname, '..', 'server.js'))});const mode=process.argv[1];
       if(mode==='seed'){const ins=db.prepare("INSERT INTO items (sku,name,size,category,condition,cost,list_price,added_at) VALUES (?,?,?,?,?,?,?,?)");
-        ['M','M','M'].forEach((z,i)=>ins.run('NK-010'+i,'Essentials Hoodie',z,'Hoodies','New',60,140,'2026-11-10T00:00:00Z'));['XS','XS'].forEach((z,i)=>ins.run('NK-020'+i,'Essentials  Hoodie',z,'Hoodies','New',60,140,'2026-11-11T00:00:00Z'));
-        ins.run('NK-0300','Jordan 1','10','Shoes','New',200,300,'2026-11-12T00:00:00Z');db.prepare('UPDATE items SET product=NULL').run();}
+        ['M','M','M'].forEach((z,i)=>ins.run('INV-010'+i,'Essentials Hoodie',z,'Hoodies','New',60,140,'2026-11-10T00:00:00Z'));['XS','XS'].forEach((z,i)=>ins.run('INV-020'+i,'Essentials  Hoodie',z,'Hoodies','New',60,140,'2026-11-11T00:00:00Z'));
+        ins.run('INV-0300','Jordan 1','10','Shoes','New',200,300,'2026-11-12T00:00:00Z');db.prepare('UPDATE items SET product=NULL').run();}
       else console.log(JSON.stringify(db.prepare('SELECT product, COUNT(*) n FROM items GROUP BY product ORDER BY product').all()));process.exit(0);`;
     const env = { ...process.env, DB_PATH: f, ADMIN_EMAIL: 'm@x.com', ADMIN_PASSWORD: 'migration-pass-1' };
     execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', '-e', script, 'seed'], { env, stdio: 'pipe' });
     const out = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', '-e', script, 'read'], { env, stdio: 'pipe' }).toString().trim().split('\n').pop();
-    assert.deepEqual(JSON.parse(out), [{ product: 'NK-0100', n: 5 }, { product: 'NK-0300', n: 1 }]);
+    assert.deepEqual(JSON.parse(out), [{ product: 'INV-0100', n: 5 }, { product: 'INV-0300', n: 1 }]);
   });
   await t('shorthand "XS-2/M-3" becomes 2 XS + 3 M, never one size called XS-2/M-3', async () => {
     const r = await call('POST', '/api/items', { name: 'Shorthand Tee', category: 'Tops', cost: 10, variants: [{ size: 'XS-2/M-3', qty: 5 }] });
@@ -389,7 +389,7 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
     const f = path.join(os.tmpdir(), `kz-fix-${process.pid}.db`); for (const x of [f, f + '-wal', f + '-shm']) fs.rmSync(x, { force: true });
     const script = `const {db}=require(${JSON.stringify(path.join(__dirname, '..', 'server.js'))});const mode=process.argv[1];
       if(mode==='seed'){const ins=db.prepare("INSERT INTO items (sku,name,size,category,condition,cost,list_price,added_at) VALUES (?,?,?,?,?,?,?,?)");
-        for(let i=0;i<5;i++)ins.run('NK-050'+i,'Essentials Hoodie','XS-2/M-3','Hoodies','New',60,140,'2026-11-10T00:00:00Z');db.prepare('UPDATE items SET product=NULL').run();}
+        for(let i=0;i<5;i++)ins.run('INV-050'+i,'Essentials Hoodie','XS-2/M-3','Hoodies','New',60,140,'2026-11-10T00:00:00Z');db.prepare('UPDATE items SET product=NULL').run();}
       else console.log(JSON.stringify(db.prepare('SELECT size, COUNT(*) n FROM items GROUP BY size ORDER BY size').all()));process.exit(0);`;
     const env = { ...process.env, DB_PATH: f, ADMIN_EMAIL: 'm@x.com', ADMIN_PASSWORD: 'migration-pass-1' };
     const run = m => execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', '-e', script, m], { env, stdio: 'pipe' }).toString().trim().split('\n').pop();

@@ -1,12 +1,12 @@
 // Shorthand sizes + label PDF. Run with: node test/e2e-short.js
-process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-e2e-s-${process.pid}.db`);
-process.env.ADMIN_EMAIL = 'nico@example.com'; process.env.ADMIN_PASSWORD = 'correct-horse-battery';
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `inventory-e2e-s-${process.pid}.db`);
+process.env.ADMIN_EMAIL = 'owner@example.com'; process.env.ADMIN_PASSWORD = 'correct-horse-battery';
 const assert = require('node:assert/strict'); const { chromium } = require('playwright'); const { app } = require('../server');
 const server = app.listen(0); const base = `http://127.0.0.1:${server.address().port}`;
 const ok = (n, c) => { assert.ok(c, 'FAIL ' + n); console.log('ok -', n); };
 (async () => {
   const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-  await page.goto(base); await page.fill('input[type=email]', 'nico@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter');
+  await page.goto(base); await page.fill('input[type=email]', 'owner@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter');
   await page.waitForSelector('#app:not([hidden])'); await page.goto(base + '/#add'); await page.waitForSelector('#addForm');
   await page.fill('#fName', 'Essentials Hoodie'); await page.fill('#fCat', 'Hoodies'); await page.fill('#fSize', 'XS-2/M-3'); await page.fill('#fCost', '60'); await page.fill('#fList', '140');
   ok('hint reads the shorthand', /Adding 5 items: XS ×2, M ×3/.test(await page.textContent('#sizeHint')));

@@ -1,9 +1,9 @@
-# Nico's Kickz Inventory
+# Inventory Manager
 
 Inventory, barcode labels, a scan-to-sell register, and a usage statement for each billing period (1st-14th and 15th-end of month) for billing per item sold.
 
 ## What it does
-- **Add stock:** name, category, size, what you paid, list price, quantity. Every item gets its own code (`NK-0001`) and a printable QR code label (name, size, price, shop name; each can be turned off). A classic barcode label is available as an option.
+- **Add stock:** name, category, size, what you paid, list price, quantity. Every item gets its own code (`INV-0001`) and a printable QR code label (name, size, price, shop name; each can be turned off). A classic barcode label is available as an option.
 - **Register:** scan the QR code with the phone camera or a 2D (imager) USB/Bluetooth scanner, or type the code. Confirm the price, choose the quantity; the items are marked sold and profit is shown.
 - **Import from another app:** upload a CSV (or paste rows from a spreadsheet) exported from Shopify, Square, eBay, Google Sheets, Excel or similar. Columns are matched automatically, you review and fix problems, and every item gets a new code and QR label. Sold history comes across with its profit. Old SKUs are kept so existing barcodes still scan. Re-uploading the same file is blocked.
 - **Inventory:** filters, search, totals, estimated profit on unsold stock, edit, delete, undo a sale, CSV export.
@@ -54,7 +54,7 @@ The client controls the server, so the rate shown is whatever is in the environm
 - **Phone camera:** works for QR codes with no extra hardware (needs https).
 - **USB/Bluetooth scanner:** it must be a 2D *imager* scanner to read QR codes. Older laser scanners only read 1D barcodes. If the client already owns a laser scanner, switch the label to *Barcode* on the Account tab.
 - The scanner types the code and presses Enter, so no setup is needed on the computer.
-- Each QR code contains only the item's code (for example `NK-0001`), not prices or costs.
+- Each QR code contains only the item's code (for example `INV-0001`), not prices or costs.
 
 ## Labels
 Default label is 2.25 × 1.25 in (`LABEL_WIDTH_IN`, `LABEL_HEIGHT_IN`). On the Account tab choose *Label roll* (one label per page, for thermal label printers), *Sticker sheet* (30 per US Letter page, Avery 5160/8160 size, for any ordinary printer), or *Plain paper* (a grid to cut out). Choose the label printer in the browser print dialog and set scale to 100%.
@@ -62,7 +62,7 @@ Default label is 2.25 × 1.25 in (`LABEL_WIDTH_IN`, `LABEL_HEIGHT_IN`). On the A
 ## Backups and security
 - Download a backup weekly (Account tab), or snapshot the `/data` volume with your host.
 - Passwords are hashed (scrypt); sessions are httpOnly cookies; logins are rate limited.
-- Restore a backup by stopping the app, replacing `/data/kickz.db`, and starting it again.
+- Restore a backup by stopping the app, replacing `/data/inventory.db`, and starting it again.
 
 ## Forgot a password
 
@@ -85,9 +85,9 @@ Account > Team has a **Modify** button next to everyone (owner included) to edit
 - **Billing pipeline (Account):** shows what billing would be if everything in stock sold, and a prepay price with a discount (`PREPAY_DISCOUNT`, default 0.2 = 20% off). The owner taps Prepay, which records a request (shown to him as a green Requested state; he can cancel it in red). You see it with `node billing.js status`. Nothing is added until you confirm payment.
 - **Operator commands** (run on the server, the owner cannot do these from the app):
 
-      fly ssh console -a nicos-kickz -C "node /app/billing.js status"
-      fly ssh console -a nicos-kickz -C "node /app/billing.js credits 500 paid 11/16"
-      fly ssh console -a nicos-kickz -C "node /app/billing.js reset-sales"
+      fly ssh console -a <your-app-name> -C "node /app/billing.js status"
+      fly ssh console -a <your-app-name> -C "node /app/billing.js credits 500 paid 11/16"
+      fly ssh console -a <your-app-name> -C "node /app/billing.js reset-sales"
 
   `credits` adds prepaid credits; each new sale uses a credit before it is billed. `reset-sales` clears the billed-sales log (for example to wipe test data) and does not touch inventory.
 
@@ -95,9 +95,9 @@ Account > Team has a **Modify** button next to everyone (owner included) to edit
 **Deleted or undone sales and billing:** a sale that is undone or deleted within `BILLING_GRACE_HOURS` (default 24) is taken off the bill, so mistakes and test data never get charged. Older sales stay billed even if the item is deleted later. Set it to 0 to never refund. To wipe all billing records (for example after testing), run `node /app/billing.js reset-sales`.
 
 ## One item, many sizes
-- An item (name + category + condition) is one **product** with one product code (for example `NK-0001`). Its sizes live under it, and the inventory shows `M 2 left of 3`, `XS 2 left of 2`, and `4 of 6 in stock`.
+- An item (name + category + condition) is one **product** with one product code (for example `INV-0001`). Its sizes live under it, and the inventory shows `M 2 left of 3`, `XS 2 left of 2`, and `4 of 6 in stock`.
 - Add several sizes in one go with "+ Add another size". Adding the same item again later (or importing it) joins the existing product instead of creating a new one.
-- Every size has one label code: product code + size (`NK-0001-M`). Scanning it sells one unit of that size. If someone else sells the same unit first, the basket swaps in another of that size.
+- Every size has one label code: product code + size (`INV-0001-M`). Scanning it sells one unit of that size. If someone else sells the same unit first, the basket swaps in another of that size.
 - Selling decrements that size only. Undo sale puts it back. Billing is unchanged: one charge per sale.
 - Existing inventory is grouped automatically the first time the new version starts. Older printed labels still scan.
 - `npm test` (API) and `npm run test:e2e` (browser, needs Playwright) cover this.
@@ -120,12 +120,12 @@ How it behaves: units in an open payment are held (nobody else can sell them) fo
 
 **Try it with test keys before going live:** Stripe test card `4242 4242 4242 4242`; Square sandbox test cards. Tests: `npm test` (API and payments against mock providers), `npm run test:e2e` and `node test/e2e-pay.js` (browser).
 
-## Printing labels to a Bluetooth printer (Jadens and similar)
+## Printing labels to a Bluetooth printer
 
 Phone browsers can't print to Bluetooth label printers directly. On iPhone/iPad the Print buttons open
 "Print N labels": **Send to printer app** makes a PDF (one label per page, sized `LABEL_WIDTH_IN` x `LABEL_HEIGHT_IN`,
-default 2.25 x 1.25 in) and opens the share sheet. Choose **Jadens Printer**, pick the same label size there, and print.
-If the share sheet is unavailable, **Save the PDF** puts it in Files; open it from there with Jadens Printer.
+default 2.25 x 1.25 in) and opens the share sheet. Choose your printer's app (for example Jadens Printer), pick the same label size there, and print.
+If the share sheet is unavailable, **Save the PDF** puts it in Files; open it from there with the printer's app.
 
 ## Sizes: one row per size, or shorthand
 
@@ -137,3 +137,9 @@ hold units saved as "XS-2/M-3" are split into the right sizes the first time the
 
 After every deploy open `https://<app>.fly.dev/healthz`. It must read `ok v2.5`. The sidebar shows the same version,
 and an open page that is older than the server shows a "Reload now" bar. Deploy scripts build with `--no-cache`.
+
+## Branding it for a store
+
+Set `BUSINESS_NAME` and `SKU_PREFIX` (see `.env.example`). With no logo files the app shows a plain letter mark. To use a store's own logo, add `public/brand/logo.png` (wide, on a black background) and `public/brand/mark-96.png` (square), and replace the four icons in `public/brand/` (`favicon-48`, `apple-touch-icon`, `icon-192`, `mark-512`).
+
+Upgrading from an older install: if `kickz.db` already exists next to the new `inventory.db` path, the app keeps using it, so no data is hidden.

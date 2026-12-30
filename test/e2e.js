@@ -1,6 +1,6 @@
 // Browser test of the multi-size flow. Run with: node test/e2e.js  (needs playwright)
-process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-e2e-${process.pid}.db`);
-process.env.ADMIN_EMAIL = 'nico@example.com'; process.env.ADMIN_PASSWORD = 'correct-horse-battery'; process.env.BILLING_GRACE_HOURS = '0';
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `inventory-e2e-${process.pid}.db`);
+process.env.ADMIN_EMAIL = 'owner@example.com'; process.env.ADMIN_PASSWORD = 'correct-horse-battery'; process.env.BILLING_GRACE_HOURS = '0';
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { app } = require('../server');
@@ -12,7 +12,7 @@ let n = 0; const ok = (name, c) => { assert.ok(c, 'FAIL ' + name); n++; console.
   for (const device of ['desktop', 'mobile']) {
     const ctx = await browser.newContext(device === 'mobile' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true } : { viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.goto(base); await page.fill('input[type=email]', 'nico@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter');
+    await page.goto(base); await page.fill('input[type=email]', 'owner@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter');
     await page.waitForSelector('#app:not([hidden])', { timeout: 8000 });
     await page.goto(base + '/#add'); await page.waitForSelector('#addForm');
     // first batch: 3 Medium

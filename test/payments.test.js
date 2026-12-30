@@ -1,5 +1,5 @@
 // Card payment flow against mock Stripe and Square servers. Run with: npm test
-process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-pay-${process.pid}.db`);
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `inventory-pay-${process.pid}.db`);
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -39,7 +39,7 @@ let cookie = '', passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name); };
 mockServer.listen(0, async () => {
   const M = `http://127.0.0.1:${mockServer.address().port}`;
-  Object.assign(process.env, { ADMIN_EMAIL: 'nico@example.com', ADMIN_PASSWORD: 'correct-horse-battery', BILLING_GRACE_HOURS: '0', STRIPE_SECRET_KEY: 'sk_test_123', STRIPE_API_BASE: M, STRIPE_WEBHOOK_SECRET: 'whsec_test',
+  Object.assign(process.env, { ADMIN_EMAIL: 'owner@example.com', ADMIN_PASSWORD: 'correct-horse-battery', BILLING_GRACE_HOURS: '0', STRIPE_SECRET_KEY: 'sk_test_123', STRIPE_API_BASE: M, STRIPE_WEBHOOK_SECRET: 'whsec_test',
     SQUARE_ACCESS_TOKEN: 'sq_token', SQUARE_LOCATION_ID: 'LOC1', SQUARE_API_BASE: M, SQUARE_WEBHOOK_SIGNATURE_KEY: 'sqkey', TAX_RATE: '8.75', PUBLIC_URL: 'https://shop.example.com' });
   const { app, db } = require('../server');
   const server = app.listen(0), base = `http://127.0.0.1:${server.address().port}`;
@@ -51,7 +51,7 @@ mockServer.listen(0, async () => {
   const stripeSig = (raw, secret = 'whsec_test', ts = Math.floor(Date.now() / 1000)) => `t=${ts},v1=${crypto.createHmac('sha256', secret).update(`${ts}.${raw}`).digest('hex')}`;
   const stock = sku => db.prepare('SELECT status, hold_payment, tender, tax, payment_id FROM items WHERE sku = ?').get(sku);
   try {
-    await call('POST', '/api/login', { email: 'nico@example.com', password: 'correct-horse-battery' });
+    await call('POST', '/api/login', { email: 'owner@example.com', password: 'correct-horse-battery' });
     const add = async (name, n, cost = 50) => (await call('POST', '/api/items', { name, size: 'M', cost, listPrice: 100, qty: n })).data.items.map(i => i.sku);
     const me = (await call('GET', '/api/me')).data.config;
     await t('config reports both providers and the tax rate', async () => { assert.deepEqual(me.payments.map(p => p.id).sort(), ['square', 'stripe']); assert.equal(me.taxRate, 8.75); });

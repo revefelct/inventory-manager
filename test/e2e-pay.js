@@ -1,5 +1,5 @@
 // Browser test: paying by card QR at the register (mock Stripe). Run: node test/e2e-pay.js
-process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-e2epay-${process.pid}.db`);
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `inventory-e2epay-${process.pid}.db`);
 const assert = require('node:assert/strict'); const http = require('node:http');
 const { chromium } = require('playwright');
 const sessions = {}; let n = 0;
@@ -10,14 +10,14 @@ const mock = http.createServer((req, res) => { const ch = []; req.on('data', c =
   res.statusCode = 404; send({}); }); });
 let c = 0; const ok = (name, v) => { assert.ok(v, 'FAIL ' + name); c++; console.log('ok -', name); };
 mock.listen(0, async () => {
-  Object.assign(process.env, { ADMIN_EMAIL: 'nico@example.com', ADMIN_PASSWORD: 'correct-horse-battery', STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_API_BASE: `http://127.0.0.1:${mock.address().port}`, TAX_RATE: '10' });
+  Object.assign(process.env, { ADMIN_EMAIL: 'owner@example.com', ADMIN_PASSWORD: 'correct-horse-battery', STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_API_BASE: `http://127.0.0.1:${mock.address().port}`, TAX_RATE: '10' });
   const { app, db } = require('../server'); const server = app.listen(0); const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   try {
     for (const device of ['desktop', 'mobile']) {
       const ctx = await browser.newContext(device === 'mobile' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true } : { viewport: { width: 1280, height: 900 } });
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-      await page.goto(base); await page.fill('#lEmail', 'nico@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter'); await page.waitForSelector('#app:not([hidden])');
+      await page.goto(base); await page.fill('#lEmail', 'owner@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter'); await page.waitForSelector('#app:not([hidden])');
       const r = await page.evaluate(async () => (await (await fetch('/api/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Pay Hoodie', category: 'Hoodies', cost: 50, listPrice: 100, variants: [{ size: 'M', qty: 3 }] }) })).json()));
       const code = `${r.product}-M`;
       await page.goto(base + '/#register'); await page.waitForSelector('#scan'); await page.reload(); await page.waitForSelector('#scan');

@@ -13,10 +13,10 @@ ask() { # ask "Question" "default" -> echoes answer
 }
 
 echo "== Client setup =="
-APP="$(ask 'App name (letters, numbers, dashes; becomes the web address)' 'nicos-kickz')"
-BUSINESS="$(ask 'Business name shown in the app' "Nico's Kickz")"
-PREFIX="$(ask 'Code prefix on labels (2-4 letters)' 'NK')"
-OWNER_EMAIL="$(ask 'Owner login email' 'nico@example.com')"
+APP="$(ask 'App name (letters, numbers, dashes; becomes the web address)' 'my-inventory')"
+BUSINESS="$(ask 'Business name shown in the app' 'My Store')"
+PREFIX="$(ask 'Code prefix on labels (2-4 letters)' 'INV')"
+OWNER_EMAIL="$(ask 'Owner login email' 'owner@example.com')"
 RATE="$(ask 'Price per item sold ($)' '1')"
 IMPORT_RATE="$(ask 'Price per already-sold item brought in by file import ($, 0 = free)' "0")"
 CAP="$(ask 'Cap per 2-week billing period ($, 0 = none)' '0')"
@@ -43,7 +43,7 @@ primary_region = '$REGION'
 [env]
   PORT = '3000'
   TZ = '$TZONE'
-  DB_PATH = '/data/kickz.db'
+  DB_PATH = '/data/inventory.db'
 
 [[mounts]]
   source = 'data'

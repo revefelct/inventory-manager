@@ -4,7 +4,7 @@
 //   node billing.js credits <qty> [note]    add prepaid sale credits after the owner has paid
 //   node billing.js reset-sales             clear the billed-sales log (e.g. after test data); inventory is untouched
 const { DatabaseSync } = require('node:sqlite');
-const dbPath = process.env.DB_PATH || require('node:path').join(__dirname, 'data', 'kickz.db');
+const dbPath = require('./dbpath')(process.env.DB_PATH);
 const db = new DatabaseSync(dbPath);
 const [cmd, a, ...rest] = process.argv.slice(2);
 const bal = () => db.prepare('SELECT COALESCE((SELECT SUM(qty) FROM credit_grants),0) - COALESCE((SELECT SUM(credit) FROM usage_events),0) AS n').get().n;

@@ -67,7 +67,7 @@
       return new XMLSerializer().serializeToString(svg);
     } catch { return ''; }
   }
-  // One code per item and size: product code + size (NK-0100-M). Every unit of that size carries the same label.
+  // One code per item and size: product code + size (INV-0100-M). Every unit of that size carries the same label.
   const sizeCode = z => String(z || '').replace(/[^A-Za-z0-9.]+/g, '').toUpperCase();
   const codeOf = it => `${it.product || it.sku}-${sizeCode(it.size) || 'ONE'}`;
   const SIZE_RANK = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL'];
@@ -89,7 +89,7 @@
     if (lines.length > maxLines) { lines.length = maxLines; let l = lines[maxLines - 1]; while (l.length > 1 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); lines[maxLines - 1] = l + '…'; }
     return lines;
   }
-  const shopName = () => String(cfg.businessName || '').replace(/['‘’ʼ`]/g, ''); // labels read NICOS KICKZ, no apostrophe
+  const shopName = () => String(cfg.businessName || '').replace(/['‘’ʼ`]/g, ''); // apostrophes are dropped from the shop name on labels
   function labelCanvas(it, dpi = 300) {
     const W = Math.round(cfg.labelWidthIn * dpi), H = Math.round(cfg.labelHeightIn * dpi), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'), u = dpi / 100, m = Math.round(.07 * dpi), code = codeOf(it), font = '-apple-system, "Helvetica Neue", Arial, sans-serif';
@@ -455,7 +455,7 @@
   }
   function renderLabelPreview() {
     if (!cfg) return;
-    const prefix = cfg.skuPrefix || 'NK', code = `${prefix}-0000`;
+    const prefix = cfg.skuPrefix || 'INV', code = `${prefix}-0000`;
     const list = num($('#fList').value);
     const sample = { sku: code, product: code, name: $('#fName').value.trim() || "Jordan 1 High OG 'Chicago'", size: $('#fSize').value.trim() || '10.5', listPrice: list >= 0 ? list : 320 };
     $('#labelPreview').innerHTML = labelHTML(sample, 'screen big').replace(`<div class="lsku">${esc(codeOf(sample))}</div>`, `<div class="lsku">${esc(prefix)}-····</div>`);
@@ -478,7 +478,7 @@
   function renderAll() { renderCats(); renderStats(); renderList(); renderToday(); renderRecent(); renderNewLabels(); if ($('#view-reports') && !$('#view-reports').hidden) renderReports(); }
 
   async function loadItems() { const d = await api('/api/items'); items.clear(); d.items.forEach(i => items.set(i.sku, i)); renderAll(); if (!$('#view-register').hidden) renderResult(); }
-  window.__kickz = { reload: () => loadItems(), toast };
+  window.__inventory = { reload: () => loadItems(), toast };
 
   /* ---------- register ---------- */
   function findVariant(code) {
