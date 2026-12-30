@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Inventory</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/brand/favicon-48.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/styles.css?v=2.5">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.9-3.6 3.7-5.5 7-5.5s6.100 1.900 7 5.500"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.200-2h5.600L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500H14zM18 18h2M20 14v2M14 20h.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+</defs></svg>
+
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="panel login-card" autocomplete="on">
+    <div class="brand"><img class="logo" src="/brand/logo.png" alt="" width="380" height="326"><span class="mark brandmark">I</span><div><div class="wordmark brandname" id="loginBrand">Inventory</div><div class="sub">Sign in</div></div></div>
+    <label class="field"><span>Email</span><input id="lEmail" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="lPass" type="password" autocomplete="current-password" required></label>
+    <p id="loginErr" class="err" role="alert" hidden></p>
+    <button class="btn primary" type="submit" style="height:48px">Sign in</button>
+  </form>
+</div>
+
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="brand"><img class="logo" src="/brand/logo.png" alt="" width="380" height="326"><span class="mark brandmark">I</span><div><div class="wordmark brandname">Inventory</div><div class="sub">Stockroom</div></div></div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#register" data-view="register"><svg class="ic"><use href="#i-scan"/></svg>Register</a>
+      <a href="#inventory" data-view="inventory"><svg class="ic"><use href="#i-box"/></svg>Inventory</a>
+      <a href="#reports" data-view="reports" class="owner-only"><svg class="ic"><use href="#i-chart"/></svg>Reports</a>
+      <a href="#account" data-view="account"><svg class="ic"><use href="#i-user"/></svg>Account</a>
+    </nav>
+    <div class="side-foot">
+      <div class="who"><b id="whoName"></b><span id="whoRole"></span><span id="appVersion" class="appver"></span></div>
+      <button id="logout" class="btn sm" type="button">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="mtop">
+      <div class="brand"><img class="logomark" src="/brand/mark-96.png" alt="" width="34" height="34"><span class="mark brandmark">I</span><div class="wordmark brandname">Inventory</div></div>
+      <button id="logout2" class="btn sm ghost" type="button">Sign out</button>
+    </header>
+
+    <section id="view-register" class="view" hidden>
+      <div class="head"><div><h2 class="title">Register</h2><p class="lede" id="regLede">Scan a label to sell it, or add what just came in.</p></div>
+        <div class="seg" id="regMode" role="group" aria-label="Register mode"><button type="button" data-rmode="sell" aria-pressed="true">Sell</button><button type="button" data-rmode="add" aria-pressed="false">Add item</button></div></div>
+      <div id="regSell" class="reg">
+        <div class="col">
+          <form id="scanForm" class="panel scan" autocomplete="off">
+            <div class="scanrow">
+              <div class="scanwrap">
+                <svg class="ic"><use href="#i-qr"/></svg>
+                <input id="scan" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Scan a code or type a name" aria-label="Scan a code or search by name">
+              </div>
+              <button class="btn" id="camBtn" type="button"><svg class="ic sm"><use href="#i-camera"/></svg>Camera</button>
+            </div>
+            <div id="suggest" class="suggest" hidden></div>
+          </form>
+          <div id="result" aria-live="polite"></div>
+        </div>
+        <aside class="col">
+          <div class="panel today" id="today"></div>
+          <div class="panel"><div class="panel-head"><h3>Recent sales</h3></div><div id="recent"></div></div>
+        </aside>
+      </div>
+      <div id="regAdd" hidden>
+        <div class="head" style="margin-bottom:14px"><p class="lede" id="addLede" hidden>One QR label per item. Print it and attach it to the item or its tag.</p><div class="seg owner-only" id="addMode" role="group" aria-label="How to add stock"><button type="button" data-mode="one" aria-pressed="true">One at a time</button><button type="button" data-mode="import" aria-pressed="false">Import a file</button></div></div>
+        <div class="addgrid" id="addPane">
+        <form id="addForm" class="panel" autocomplete="off">
+          <div class="grid2">
+            <label class="field span2"><span>Item name</span><input id="fName" type="text" required placeholder="Jordan 1 High OG 'Chicago'  or  Essentials Hoodie"></label>
+            <label class="field"><span>Category</span><input id="fCat" type="text" list="catList" maxlength="40" placeholder="Shoes, Hoodies, Tees…"><datalist id="catList"></datalist></label>
+            <label class="field"><span>Condition</span><select id="fCond"><option value="New">New</option><option value="Pre-owned">Pre-owned</option></select></label>
+            <label class="field span2"><span>Condition notes <em class="opt">optional</em></span><input id="fCondNote" type="text" maxlength="300" placeholder="e.g. Deadstock, original box  ·  Light creasing, no box"></label>
+            <div class="field span2"><span>Sizes and quantity</span>
+              <div id="sizeRows" class="sizerows"><div class="sizerow"><input id="fSize" type="text" placeholder="Size: 10.5, M, 32x30" aria-label="Size"><input id="fQty" type="number" min="1" max="100" step="1" value="1" aria-label="Quantity"><button type="button" class="btn sm ghost rmsize" hidden aria-label="Remove this size">✕</button></div></div>
+              <div><button type="button" class="btn sm" id="addSizeRow">+ Add another size</button></div>
+              <small id="sizeHint">One item, several sizes: add a row for each. Stock is tracked per size.</small></div>
+            <label class="field"><span>Bought for (each)</span><div class="money"><input id="fCost" type="text" inputmode="decimal" required placeholder="0.00"></div></label>
+            <label class="field"><span>List price</span><div class="money"><input id="fList" type="text" inputmode="decimal" placeholder="Optional"></div></label>
+          </div>
+          <p class="note" id="addPreview"></p>
+          <div class="actions"><button class="btn primary" id="addBtn" type="submit" style="height:48px;padding:0 22px">Add to inventory</button></div>
+        </form>
+        <aside class="previewcol">
+          <div class="eyebrow">Label preview</div>
+          <div id="labelPreview"></div>
+          <p class="note">Thermal roll or sticker sheet. Set the layout under Account.</p>
+        </aside>
+      </div>
+      <div id="newLabels"></div>
+      <div id="importPane" class="stack" hidden></div>
+      </div>
+    </section>
+
+    <section id="view-inventory" class="view" hidden>
+      <div class="head">
+        <div><h2 class="title">Inventory</h2><p class="lede">Every item, what you paid, what it sold for, and the profit.</p></div>
+        <div class="actions">
+          <button id="printStock" class="btn" type="button"><svg class="ic sm"><use href="#i-print"/></svg>Print labels for in-stock</button>
+          <a id="csvLink" class="btn owner-only" href="/api/export.csv">Export CSV</a>
+        </div>
+      </div>
+      <div id="demoNote"></div>
+      <div id="stats" class="kpis"></div>
+      <div class="toolbar">
+        <div class="seg" id="chips" role="group" aria-label="Filter"></div>
+        <select id="catFilter" class="catsel" aria-label="Filter by category" hidden></select>
+        <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search name, size or code" aria-label="Search inventory"></div>
+        <button id="selectBtn" class="btn owner-only" type="button" aria-pressed="false">Select items</button>
+      </div>
+      <div id="bulkBar" class="bulkbar" hidden></div>
+      <div id="list" class="table"></div>
+    </section>
+
+    <section id="view-reports" class="view" hidden>
+      <div class="head"><div><h2 class="title">Reports</h2></div>
+        <div class="actions"><button id="repCsv" class="btn" type="button">Export report</button></div></div>
+      <div class="toolbar rep-tools">
+        <div class="seg" id="repTabs" role="group" aria-label="Report view"><button type="button" data-rt="overview" aria-pressed="true">Overview</button><button type="button" data-rt="weekly" aria-pressed="false">Weekly</button><button type="button" data-rt="daily" aria-pressed="false">Daily</button><button type="button" data-rt="shelf" aria-pressed="false">Shelf time</button></div>
+        <label class="field rep-range"><span class="sr">Period</span><select id="repRange" aria-label="Period"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option><option value="lastmonth">Last month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label>
+        <div class="rep-dates" id="repDates" hidden><input type="date" id="repFrom" aria-label="From"><span>to</span><input type="date" id="repTo" aria-label="To"></div>
+      </div>
+      <div id="repBody" class="stack"></div>
+    </section>
+
+    <section id="view-account" class="view" hidden>
+      <div class="head"><div><h2 class="title">Account</h2><p class="lede">Billing, staff, labels, backup.</p></div></div>
+      <div class="acct">
+        <div class="col">
+          <div class="panel owner-only" id="usageCard">
+            <div class="panel-head"><h3>Usage and billing</h3></div>
+            <div id="pipeline"></div>
+            <p class="note" id="rateLine"></p>
+            <div id="usageList" class="ledger"></div>
+          </div>
+          <div class="panel owner-only" id="payCard">
+            <div class="panel-head"><h3>Card payments and sales tax</h3></div>
+            <div id="payStatusList" class="ledger"></div>
+            <p class="note" id="hookInfo"></p>
+            <form id="taxForm" class="grid2" autocomplete="off">
+              <label class="field"><span>Sales tax rate (%)</span><input id="taxRate" type="text" inputmode="decimal" placeholder="0"></label>
+              <div class="field" style="justify-content:flex-end"><button class="btn" type="submit" style="height:44px">Save tax rate</button></div>
+            </form>
+            <p class="note">Tax is added on top of the sale price at the register and recorded on each sale (see the CSV export). Profit is always figured on the price before tax.</p>
+            <div class="panel-head" style="margin-top:20px"><h3>Card refunds to issue</h3></div>
+            <div id="attention"></div>
+          </div>
+          <div class="panel owner-only" id="teamCard">
+            <div class="panel-head"><h3>Team</h3></div>
+            <div id="teamList" class="ledger"></div>
+            <form id="teamForm" class="grid2" autocomplete="off">
+              <label class="field"><span>Name</span><input id="tName" type="text" required></label>
+              <label class="field"><span>Email</span><input id="tEmail" type="email" required></label>
+              <label class="field"><span>Temporary password</span><input id="tPass" type="text" minlength="8" required></label>
+              <div class="field" style="justify-content:flex-end"><button class="btn" type="submit" style="height:44px">Add staff login</button></div>
+            </form>
+            <p class="note">Staff can add stock and ring up sales. Only the owner can edit prices, delete items, undo sales and see this page.</p>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head"><h3>Label printing</h3></div>
+            <label class="field"><span>Code on the label</span>
+              <select id="labelType"><option value="qr">QR code (recommended)</option><option value="barcode">Barcode (needs a laser or imager scanner)</option></select></label>
+            <div class="actions" style="gap:22px"><label class="switch"><input type="checkbox" id="labelShop"><i></i>Shop name</label><label class="switch"><input type="checkbox" id="labelPrice"><i></i>Price</label></div>
+            <label class="field"><span>Layout</span>
+              <select id="labelMode"><option value="roll">Label roll: one label per page</option><option value="avery">Sticker sheet: 30 per page (Avery 5160 size)</option><option value="sheet">Plain paper: grid to cut out</option></select></label>
+            <p class="note" id="labelNote"></p>
+          </div>
+          <form id="pwForm" class="panel" autocomplete="off">
+            <div class="panel-head"><h3>Change password</h3></div>
+            <div class="grid2">
+              <label class="field"><span>Current password</span><input id="pCur" type="password" autocomplete="current-password" required></label>
+              <label class="field"><span>New password</span><input id="pNew" type="password" autocomplete="new-password" minlength="8" required></label>
+            </div>
+            <div class="actions"><button class="btn" type="submit">Change password</button></div>
+          </form>
+          <div class="panel owner-only">
+            <div class="panel-head"><h3>Backup</h3></div>
+            <p class="note">Download a full copy of your data. Do this weekly and keep the file somewhere safe.</p>
+            <div class="actions"><a class="btn" href="/api/backup">Download backup</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<nav class="bnav" id="bnav" aria-label="Sections" hidden>
+  <a href="#register" data-view="register"><svg class="ic"><use href="#i-scan"/></svg>Register</a>
+  <a href="#inventory" data-view="inventory"><svg class="ic"><use href="#i-box"/></svg>Inventory</a>
+  <a href="#reports" data-view="reports" class="owner-only"><svg class="ic"><use href="#i-chart"/></svg>Reports</a>
+  <a href="#account" data-view="account"><svg class="ic"><use href="#i-user"/></svg>Account</a>
+</nav>
+
+<div id="modal" class="backdrop" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Details"><div id="mbody"></div></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="/vendor/qrcode.js"></script>
+<script src="/vendor/jsbarcode.min.js"></script>
+<script src="/vendor/zxing.min.js"></script>
+<script src="/app.js?v=2.5"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# databases and data (never commit real inventory, sales or customer data)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.csv
+
+# secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.fly/
+
+# build, logs, OS and editor files
+*.log
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,32 @@
+// Shorthand sizes + label PDF. Run with: node test/e2e-short.js
+process.env.DB_PATH = require('node:path').join(require('node:os').tmpdir(), `kickz-e2e-s-${process.pid}.db`);
+process.env.ADMIN_EMAIL = 'nico@example.com'; process.env.ADMIN_PASSWORD = 'correct-horse-battery';
+const assert = require('node:assert/strict'); const { chromium } = require('playwright'); const { app } = require('../server');
+const server = app.listen(0); const base = `http://127.0.0.1:${server.address().port}`;
+const ok = (n, c) => { assert.ok(c, 'FAIL ' + n); console.log('ok -', n); };
+(async () => {
+  const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto(base); await page.fill('input[type=email]', 'nico@example.com'); await page.fill('input[type=password]', 'correct-horse-battery'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#app:not([hidden])'); await page.goto(base + '/#add'); await page.waitForSelector('#addForm');
+  await page.fill('#fName', 'Essentials Hoodie'); await page.fill('#fCat', 'Hoodies'); await page.fill('#fSize', 'XS-2/M-3'); await page.fill('#fCost', '60'); await page.fill('#fList', '140');
+  ok('hint reads the shorthand', /Adding 5 items: XS ×2, M ×3/.test(await page.textContent('#sizeHint')));
+  ok('quantity box is switched off for shorthand', await page.$eval('#fQty', e => e.disabled));
+  await page.click('#addBtn'); await page.waitForSelector('#newLabels .lbl');
+  ok('5 labels made', (await page.$$('#newLabels .lbl')).length === 5);
+  await page.goto(base + '/#inventory'); await page.waitForSelector('#list .tr.prod');
+  const t = (await page.textContent('#list .tr.prod')).replace(/\s+/g, ' ');
+  ok('one product, XS 2 and M 3', (await page.$$('#list .tr.prod')).length === 1 && /XS\s*2 left of 2/.test(t) && /M\s*3 left of 3/.test(t));
+  await page.goto(base + '/#add'); await page.waitForSelector('#addForm');
+  await page.fill('#fName', 'Tee'); await page.fill('#fCat', 'Tops'); await page.fill('#fSize', 'L'); await page.fill('#fQty', '2'); await page.fill('#fCost', '5'); await page.fill('#fList', '20');
+  await page.click('#addBtn'); await page.waitForSelector('#newLabels .lbl');
+  await page.click('[data-act=pdfnew]'); await page.waitForSelector('#lcShare:not([disabled])', { timeout: 10000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=lcsave]')]);
+  const f = require('node:path').join(require('node:os').tmpdir(), 'kz-labels.pdf'); await dl.saveAs(f);
+  const buf = require('node:fs').readFileSync(f), txt = buf.toString('latin1');
+  ok('PDF is valid-looking with 2 label pages', txt.startsWith('%PDF-') && txt.trimEnd().endsWith('%%EOF') && (txt.match(/\/Type \/Page\b/g) || []).length === 2);
+  ok('page size is the label size (162x90 pt for 2.25x1.25 in)', /MediaBox\s*\[\s*0\s+0\s+162(\.0+)?\s+90(\.0+)?\s*\]/.test(txt));
+  ok('version label shown', /v2\.5/.test(await page.textContent('#appVersion')));
+  ok('no stale banner', !(await page.$('#staleBar')));
+  ok('no page errors', errs.length === 0);
+  await b.close(); server.close(); process.exit(0);
+})().catch(e => { console.error('FAILED:', e); process.exit(1); });
