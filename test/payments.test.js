@@ -45,7 +45,7 @@ mockServer.listen(0, async () => {
   const server = app.listen(0), base = `http://127.0.0.1:${server.address().port}`;
   async function call(method, path, body, ck = cookie, headers = {}) {
     const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(ck ? { Cookie: ck } : {}), ...headers }, body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) });
-    const sc = res.headers.get('set-cookie'); if (sc && sc.startsWith('kz=') && ck === cookie) cookie = sc.split(';')[0];
+    const sc = res.headers.get('set-cookie'); if (sc && sc.startsWith('sid=') && ck === cookie) cookie = sc.split(';')[0];
     const type = res.headers.get('content-type') || ''; return { status: res.status, data: type.includes('json') ? await res.json() : await res.text() };
   }
   const stripeSig = (raw, secret = 'whsec_test', ts = Math.floor(Date.now() / 1000)) => `t=${ts},v1=${crypto.createHmac('sha256', secret).update(`${ts}.${raw}`).digest('hex')}`;

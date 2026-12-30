@@ -15,7 +15,7 @@ const server = app.listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 async function call(method, path, body, ck = cookie) {
   const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(ck ? { Cookie: ck } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const sc = res.headers.get('set-cookie'); if (sc && sc.startsWith('kz=') && ck === cookie) cookie = sc.split(';')[0];
+  const sc = res.headers.get('set-cookie'); if (sc && sc.startsWith('sid=') && ck === cookie) cookie = sc.split(';')[0];
   const type = res.headers.get('content-type') || '';
   return { status: res.status, data: type.includes('json') ? await res.json() : await res.text() };
 }
@@ -400,6 +400,28 @@ const t = async (name, fn) => { await fn(); passed++; console.log('ok -', name);
   await t('login is throttled after repeated failures', async () => {
     let last; for (let i = 0; i < 9; i++) last = await call('POST', '/api/login', { email: 'spam@example.com', password: 'x' }, '');
     assert.equal(last.status, 429);
+  });
+  await t('security: a malformed cookie is a 401, never a 500', async () => {
+    const r = await call('GET', '/api/items', undefined, 'sid=%E0%A4%A; x=%');
+    assert.equal(r.status, 401);
+  });
+  await t('security: the old cookie name still signs people in after an upgrade', async () => {
+    assert.equal((await call('POST', '/api/login', { email: 'owner@example.com', password: 'newpassword1' })).status, 200);
+    const legacy = cookie.replace(/^sid=/, 'kz=');
+    assert.equal((await call('GET', '/api/me', undefined, legacy)).status, 200);
+  });
+  await t('security: spreadsheet formulas in item names are neutralised in the CSV export', async () => {
+    const add = await call('POST', '/api/items', { name: '=HYPERLINK("http://evil.example","x")', category: 'Test', condition: 'New', size: 'M', cost: 1, listPrice: 2, qty: 1 });
+    assert.equal(add.status, 201);
+    const csv = (await call('GET', '/api/export.csv')).data;
+    assert.ok(!/(^|,)"?=HYPERLINK/m.test(csv), 'formula left live');
+    assert.ok(csv.includes("'=HYPERLINK"), 'formula was not prefixed');
+    assert.ok(/,-?\d+\.\d\d,/.test(csv.replace(/'=HYPERLINK[^\n]*/, '')) || !csv.includes(',-'), 'plain negative numbers must stay numbers');
+  });
+  await t('security: one address cannot guess passwords across many emails', async () => {
+    let last = 0;
+    for (let i = 0; i < 45; i++) last = (await call('POST', '/api/login', { email: `nobody${i}@example.com`, password: 'x' }, '')).status;
+    assert.equal(last, 429);
   });
   console.log(`\n${passed} checks passed`);
   server.close(); db.close();

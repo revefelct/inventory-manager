@@ -239,7 +239,7 @@ app.use((req, res, next) => {
 
 function parseCookies(req) {
   const out = {};
-  (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
+  (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) { const raw = p.slice(i + 1).trim(); let v = raw; try { v = decodeURIComponent(raw); } catch { /* keep the raw value */ } out[p.slice(0, i).trim()] = v; } });
   return out;
 }
 function startSession(req, res, userId) {
@@ -247,10 +247,10 @@ function startSession(req, res, userId) {
   const exp = Date.now() + cfg.sessionDays * 864e5;
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?,?,?)').run(sha(token), userId, exp);
   const secure = cfg.secureCookie || req.secure ? '; Secure' : '';
-  res.set('Set-Cookie', `kz=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${cfg.sessionDays * 86400}${secure}`);
+  res.set('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${cfg.sessionDays * 86400}${secure}`);
 }
 function auth(req, res, next) {
-  const tok = parseCookies(req).kz;
+  const ck = parseCookies(req), tok = ck.sid || ck.kz;
   if (!tok) return res.status(401).json({ error: 'Sign in required.' });
   const row = db.prepare(`SELECT u.id, u.email, u.name, u.role, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`).get(sha(tok));
   if (!row || row.expires_at < Date.now()) return res.status(401).json({ error: 'Session expired. Sign in again.' });
@@ -262,21 +262,26 @@ const ownerOnly = (req, res, next) => (req.user.role === 'owner' ? next() : res.
 
 // simple login throttle: 8 failures per 10 minutes per IP+email
 const fails = new Map();
-function throttled(key) { const f = (fails.get(key) || []).filter(t => Date.now() - t < 6e5); fails.set(key, f); return f.length >= 8; }
+const recent = key => (fails.get(key) || []).filter(t => Date.now() - t < 6e5);
+function throttled(key, limit = 8) { const f = recent(key); if (f.length) fails.set(key, f); else fails.delete(key); return f.length >= limit; }
+setInterval(() => { for (const k of fails.keys()) if (!recent(k).length) fails.delete(k); }, 6e4).unref();
+// A password hash to check against when the email is unknown, so "no such user" takes as long as "wrong password".
+const DUMMY_HASH = hashPassword('not-a-real-password');
+function noteFail(key, ipKey) { for (const k of [key, ipKey]) fails.set(k, [...recent(k), Date.now()]); }
 
 app.post('/api/login', (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase(), pw = String(req.body.password ?? '');
-  const key = `${req.ip}|${email}`;
-  if (throttled(key)) return res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+  const key = `${req.ip}|${email}`, ipKey = `ip|${req.ip}`;
+  if (throttled(key) || throttled(ipKey, 40)) return res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!u || !verifyPassword(pw, u.pass_hash)) { fails.get(key).push(Date.now()); return res.status(401).json({ error: 'Email or password is wrong.' }); }
+  if (!verifyPassword(pw, u ? u.pass_hash : DUMMY_HASH) || !u) { noteFail(key, ipKey); return res.status(401).json({ error: 'Email or password is wrong.' }); }
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
   startSession(req, res, u.id);
   res.json({ ok: true });
 });
 app.post('/api/logout', auth, (req, res) => {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.tokenHash);
-  res.set('Set-Cookie', 'kz=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  res.append('Set-Cookie', 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'); res.append('Set-Cookie', 'kz=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
   res.json({ ok: true });
 });
 app.get('/api/me', auth, (req, res) => res.json({
@@ -745,7 +750,8 @@ app.delete('/api/users/:id', auth, ownerOnly, (req, res) => {
 });
 
 /* ----- exports + backup ----- */
-function csvLine(a) { return a.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(','); }
+function csvLine(a) { return a.map(v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; // stop spreadsheets running imported text as a formula
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(','); }
 function sendCsv(res, filename, lines) {
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` });
   res.send(lines.join('\n') + '\n');

@@ -147,3 +147,6 @@ and an open page that is older than the server shows a "Reload now" bar. Deploy 
 Set `BUSINESS_NAME` and `SKU_PREFIX` (see `.env.example`). With no logo files the app shows a plain letter mark. To use a store's own logo, add `public/brand/logo.png` (wide, on a black background) and `public/brand/mark-96.png` (square), and replace the four icons in `public/brand/` (`favicon-48`, `apple-touch-icon`, `icon-192`, `mark-512`).
 
 Upgrading from an older install: if `kickz.db` already exists next to the new `inventory.db` path, the app keeps using it, so no data is hidden.
+
+## Security
+See [SECURITY.md](SECURITY.md) for what's protected and the known limits.
